@@ -1,12 +1,29 @@
 name: Backend V1
-on: [push, pull_request]
+on:
+  push:
+    branches: [dev, test, main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      stage:
+        description: Rama de destino
+        required: true
+        type: string
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      STAGE: ${{ inputs.stage || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -18,18 +35,44 @@ jobs:
       - run: npm ci && npm run generate && npm test
         working-directory: apps/auth-service
       - run: pip install -r services/stego/requirements.lock.txt
-      - name: Instalar ExifTool
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libimage-exiftool-perl
-          exiftool -ver
-      - run: python -m pytest services/stego/tests -q
-      - run: python -m pytest -c services/file-analyzer/pytest.ini services/file-analyzer/tests -q
       - run: python scripts/setup-local.py
       - run: docker compose -f compose.yaml up -d --build --wait
-      - run: python scripts/check-container-permissions.py
+      - name: Probar STEGO y file-analyzer con los motores reales
+        run: |
+          image=$(docker compose -f compose.yaml images -q stego)
+          test -n "$image"
+          runner=(docker run --rm --network none
+            --mount "type=bind,source=$PWD/services,target=/workspace/services,readonly"
+            --mount "type=bind,source=$PWD/pytest.ini,target=/workspace/pytest.ini,readonly"
+            --workdir /workspace)
+          "${runner[@]}" --env PYTHONPATH=/workspace/services/stego "$image" \
+            python -m pytest services/stego/tests -q -p no:cacheprovider --tb=no
+          "${runner[@]}" "$image" python -m pytest \
+            -c services/file-analyzer/pytest.ini services/file-analyzer/tests -q -p no:cacheprovider --tb=no
       - run: docker compose -f compose.yaml exec -T auth-service node dist/database/seed.js
-      - run: python scripts/integration.py --failure-demo
+      - name: Pruebas de integración
+        run: |
+          python scripts/integration.py
+          install -D docs/evidence/integration.json "$RUNNER_TEMP/backend-evidence/integration.json"
+      - name: Pruebas funcionales, API, autenticación y RBAC
+        if: env.STAGE == 'test' || env.STAGE == 'main'
+        run: |
+          python scripts/validate-backend-v1.py
+          install -D docs/evidence/backend-v1-live.json "$RUNNER_TEMP/backend-evidence/functional.json"
+      - name: Validación final de seguridad
+        if: env.STAGE == 'main'
+        run: |
+          python scripts/check-container-permissions.py
+          python scripts/integration.py --failure-demo
+          install -D docs/evidence/integration.json "$RUNNER_TEMP/backend-evidence/fail-closed.json"
+      - name: Conservar los reportes del backend
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-report-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/backend-evidence/
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Diagnóstico de contenedores si falla la integración
         if: failure()
         run: |

@@ -1,0 +1,136 @@
+name: DevSecOps
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  push:
+    branches: [dev, test, main]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: devsecops-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  route:
+    if: github.event_name == 'pull_request'
+    name: Validar flujo de ramas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validar origen, destino y repositorio de promociones
+        env:
+          SOURCE: ${{ github.head_ref }}
+          TARGET: ${{ github.base_ref }}
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          case "$SOURCE:$TARGET" in
+            feature/?*:dev) ;;
+            dev:test|test:main) test "$SOURCE_REPO" = "$GITHUB_REPOSITORY" ;;
+            *) echo "Ruta de integración no permitida"; exit 1 ;;
+          esac
+      - name: Comprobar la protección efectiva de main
+        if: github.base_ref == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" | jq -e '
+            any(.[]; .type == "pull_request" and .parameters.require_code_owner_review) and
+            any(.[]; .type == "required_status_checks" and
+              any(.parameters.required_status_checks[]; .context == "DevSecOps / main"))'
+
+  model:
+    name: Análisis SEMMA
+    needs: route
+    if: always() && (github.event_name == 'push' || needs.route.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          path: trusted
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r trusted/security/vulnminer/requirements-ci.txt
+      - name: Ejecutar VulnMiner
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          model=trusted/security/vulnminer/models
+          mkdir -p security-report
+          status=0
+          (
+            cd "$model"
+            sha256sum --check model.sha256
+          ) || status=2
+          diff_args=()
+          if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != 0000000000000000000000000000000000000000 ]; then
+            diff_args=(--git-diff "$BASE_SHA..$GITHUB_SHA")
+          fi
+          if [ "$status" -eq 0 ]; then
+            PYTHONPATH=trusted/security/vulnminer/src python -m vulnminer.cli scan candidate \
+              --model "$model/vulnminer_model.pkl.gz" --standards owasp2025,api2023 \
+              "${diff_args[@]}" --commit-id "$HEAD_SHA" \
+              --ci --redact-source --format json --output security-report || status=$?
+          fi
+          if [ ! -s security-report/analisis.json ]; then
+            status=2
+            printf '{"commit_id":"%s","overall_result":"ERROR","findings":[]}\n' "$HEAD_SHA" > security-report/analisis.json
+          fi
+          exit "$status"
+      - name: Registrar errores de preparación del análisis
+        if: always()
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ ! -s security-report/analisis.json ]; then
+            mkdir -p security-report
+            printf '{"commit_id":"%s","overall_result":"ERROR","findings":[]}\n' "$HEAD_SHA" > security-report/analisis.json
+            exit 1
+          fi
+      - name: Conservar el reporte
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-report-${{ github.run_attempt }}
+          path: security-report/analisis.json
+          if-no-files-found: error
+          retention-days: 14
+
+  tests:
+    name: Controles del backend
+    needs: route
+    uses: ./.github/workflows/backend.yml
+    with:
+      stage: ${{ github.base_ref }}
+
+  gate:
+    name: DevSecOps / ${{ github.base_ref }}
+    needs: [route, model, tests]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Exigir el éxito de todos los controles
+        env:
+          ROUTE: ${{ needs.route.result }}
+          MODEL: ${{ needs.model.result }}
+          TESTS: ${{ needs.tests.result }}
+        run: |
+          printf 'Ramas=%s Modelo=%s Pruebas=%s\n' "$ROUTE" "$MODEL" "$TESTS"
+          test "$ROUTE:$MODEL:$TESTS" = success:success:success
