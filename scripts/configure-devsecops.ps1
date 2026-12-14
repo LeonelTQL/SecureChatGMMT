@@ -25,8 +25,8 @@ function Invoke-GitHub {
     param([string]$Method, [string]$Path, $Body)
     $request = @{ Method = $Method; Uri = "$api/$Path"; Headers = $headers }
     if ($null -ne $Body) {
-        $request.ContentType = 'application/json'
-        $request.Body = ConvertTo-Json -InputObject $Body -Depth 15 -Compress
+        $request.ContentType = 'application/json; charset=utf-8'
+        $request.Body = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $Body -Depth 15 -Compress))
     }
     Invoke-RestMethod @request
 }
@@ -48,10 +48,10 @@ if ($Activate) {
     $null = Invoke-GitHub GET 'contents/.github/workflows/slack.yml?ref=main'
 }
 
-$rulesets = if (!$NotificationOnly) { @(Invoke-GitHub GET 'rulesets?includes_parents=false&per_page=100') }
+$rulesets = if (!$NotificationOnly) { Invoke-GitHub GET 'rulesets?includes_parents=false&per_page=100' }
 foreach ($stage in ($stages | Where-Object { !$NotificationOnly })) {
     $name = "SecureChat DevSecOps - $stage"
-    $existing = $rulesets | Where-Object { $_.name -eq $name }
+    $existing = $rulesets | Where-Object { $_.name -eq $name } | Select-Object -First 1
     if ($existing.enforcement -eq 'active' -and !$Activate) {
         Write-Output "$name ya está activo."
         continue
@@ -81,6 +81,7 @@ foreach ($stage in ($stages | Where-Object { !$NotificationOnly })) {
         )
     }
     if ($existing) {
+        $policy.Remove('name')
         $saved = Invoke-GitHub PUT "rulesets/$($existing.id)" $policy
     } else {
         $saved = Invoke-GitHub POST 'rulesets' $policy
