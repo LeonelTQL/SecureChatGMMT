@@ -1,5 +1,9 @@
 # Chat Seguro — Backend V1
 
+## Proyecto Integrador II · Pipeline DevSecOps
+
+El repositorio de SecureChat integra VulnMiner (SEMMA), controles progresivos en GitHub Actions y avisos de hallazgos por Slack. La documentación del proyecto incluye el diagrama, la configuración de GitHub, los reportes JSON y el guion de los doce escenarios. [Guía técnica DevSecOps](docs/DEVSECOPS.md)
+
 ## Levantar todo paso a paso
 
 Ejecuta los comandos desde la raíz `SecureChatGMMT` (la carpeta que contiene `compose.yaml`). Para instalar y levantar el proyecto solo necesitas Git y Docker con Docker Compose. No necesitas instalar Python, Node ni crear un entorno virtual en tu equipo. En Windows inicia Docker Desktop con contenedores Linux; en Linux comprueba que `docker info` funciona.
