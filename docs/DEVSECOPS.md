@@ -69,6 +69,8 @@ Los rulesets `SecureChat DevSecOps - dev`, `- test` y `- main` tienen el estado 
 
 ### Conectar Slack
 
+El canal también recibe un aviso cuando se abre o reabre un PR hacia `dev`, `test` o `main`, o cuando sale de borrador. El aviso lista a los usuarios o equipos que GitHub tiene como revisores solicitados. Al registrarse una aprobación del commit vigente se envía otro aviso con el nombre del revisor y un enlace al PR, donde se consultan los checks y las demás condiciones del merge. Los dos avisos usan el secreto `SLACK_WEBHOOK_URL` del mismo entorno.
+
 Para revisar el código completo desde GitHub, abre **Actions → DevSecOps → Run workflow**, selecciona **main** e inicia la ejecución. El workflow analiza todos los archivos compatibles de ese commit, conserva el JSON en **Artifacts** y envía a Slack el resultado, los conteos por severidad y el enlace de la ejecución. Si el modelo detecta hallazgos, GitHub registra el análisis como fallido y Slack indica que terminó con hallazgos. Este escaneo manual no interviene en el check de ningún PR.
 
 1. En **Slack API → Your Apps**, elige **Create New App → From scratch**, asigna un nombre y selecciona el workspace. [Panel de aplicaciones de Slack](https://api.slack.com/apps)
