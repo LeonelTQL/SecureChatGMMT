@@ -1,0 +1,98 @@
+{
+  "generated_at": "2026-12-14T13:41:22",
+  "project_name": "securechat-devsecops-e_t5vwvz",
+  "commit_id": "ef1220d5a25092f801118bf5ea9913b2b8801137",
+  "overall_result": "PASSED",
+  "model_info": {
+    "model_name": "Logistic Regression (L2, C=2.0)",
+    "version": "1.1.0",
+    "model_sha256": "acc668981062c873102c00809a57b71324c633450babc7bc8c80c3049dea467a",
+    "dataset_sha256": "a68d431b84ee2f3722349dc776b978b7dc15ef5d9a01286b24c1c3684314e69f",
+    "evaluated_categories": [
+      "A01:2025",
+      "A02:2025",
+      "A03:2025",
+      "A04:2025",
+      "A05:2025",
+      "A07:2025",
+      "A10:2025",
+      "API1:2023",
+      "API2:2023",
+      "API3:2023",
+      "API4:2023",
+      "API7:2023",
+      "API8:2023"
+    ],
+    "non_evaluated_categories": [
+      {
+        "code": "A06:2025",
+        "name_es": "Diseño inseguro",
+        "standard": "OWASP Top 10:2025",
+        "reason": "Requiere modelado de amenazas y revisión arquitectónica de requisitos fuera del alcance del análisis estático de código."
+      },
+      {
+        "code": "A08:2025",
+        "name_es": "Fallas en la integridad del software o de los datos",
+        "standard": "OWASP Top 10:2025",
+        "reason": "Su verificación integral exige auditoría de pipelines CI/CD y firmas de artefactos en tiempo de despliegue."
+      },
+      {
+        "code": "A09:2025",
+        "name_es": "Fallas en el registro, alerta y monitoreo de seguridad",
+        "standard": "OWASP Top 10:2025",
+        "reason": "Depende de la infraestructura centralizada de telemetría, SIEM y reglas de alerta en ejecución."
+      },
+      {
+        "code": "API5:2023",
+        "name_es": "Autorización incorrecta a nivel de función",
+        "standard": "OWASP API Security Top 10:2023",
+        "reason": "Exige matriz completa de roles y pruebas funcionales dinámicas sobre rutas administrativas."
+      },
+      {
+        "code": "API6:2023",
+        "name_es": "Acceso ilimitado a flujos de negocio sensibles",
+        "standard": "OWASP API Security Top 10:2023",
+        "reason": "Depende de reglas de negocio específicas y análisis de comportamiento en producción."
+      },
+      {
+        "code": "API9:2023",
+        "name_es": "Gestión inadecuada del inventario de API",
+        "standard": "OWASP API Security Top 10:2023",
+        "reason": "Requiere contraste con inventarios de despliegue, API Gateways activos y entornos heredados."
+      },
+      {
+        "code": "API10:2023",
+        "name_es": "Consumo inseguro de API",
+        "standard": "OWASP API Security Top 10:2023",
+        "reason": "Requiere conocimiento del contrato de confianza y validación de APIs de terceros en tiempo de ejecución."
+      }
+    ]
+  },
+  "standards_requested": [
+    "owasp2025",
+    "api2023"
+  ],
+  "summary": {
+    "microservices_identified": 1,
+    "files_analyzed": 1,
+    "changed_files_only": true,
+    "code_blocks_evaluated": 1,
+    "potential_findings": 0,
+    "overall_result": "PASSED",
+    "by_service": {
+      "securechat-devsecops-e_t5vwvz": 0
+    },
+    "by_category": {}
+  },
+  "microservices": [
+    {
+      "name": "securechat-devsecops-e_t5vwvz",
+      "path": ".",
+      "technologies": [
+        "Configuración / Infraestructura"
+      ],
+      "files_analyzed": 1
+    }
+  ],
+  "findings": []
+}

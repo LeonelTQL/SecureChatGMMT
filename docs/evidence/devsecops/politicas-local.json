@@ -1,0 +1,78 @@
+{
+  "alcance": "Comandos de route y gate ejecutados localmente. Webhook de Slack simulado, sin red.",
+  "resultados": [
+    {
+      "escenario": "E01",
+      "origen": "feature/demo",
+      "destino": "dev",
+      "codigo": 0
+    },
+    {
+      "escenario": "E03",
+      "origen": "feature/demo",
+      "destino": "test",
+      "codigo": 1
+    },
+    {
+      "escenario": "E04",
+      "origen": "feature/demo",
+      "destino": "main",
+      "codigo": 1
+    },
+    {
+      "escenario": "E05",
+      "origen": "dev",
+      "destino": "main",
+      "codigo": 1
+    },
+    {
+      "escenario": "E06",
+      "origen": "dev",
+      "destino": "test",
+      "codigo": 0
+    },
+    {
+      "escenario": "E07",
+      "origen": "test",
+      "destino": "main",
+      "codigo": 0
+    },
+    {
+      "escenario": "E06-fork",
+      "origen": "dev",
+      "destino": "test",
+      "codigo": 1
+    },
+    {
+      "escenario": "Exito",
+      "modelo": "success",
+      "pruebas": "success",
+      "codigo": 0
+    },
+    {
+      "escenario": "E08",
+      "modelo": "failure",
+      "pruebas": "success",
+      "codigo": 1
+    },
+    {
+      "escenario": "E09",
+      "modelo": "success",
+      "pruebas": "failure",
+      "codigo": 1
+    },
+    {
+      "escenario": "Cancelacion",
+      "modelo": "cancelled",
+      "pruebas": "success",
+      "codigo": 1
+    },
+    {
+      "escenario": "E12",
+      "control_merge": "failure",
+      "slack_http_simulado": 403,
+      "slack_respuesta_ok_simulada": true,
+      "webhook_invalido_rechazado": true
+    }
+  ]
+}

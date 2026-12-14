@@ -1,0 +1,15 @@
+{
+    "environment":  "Python 3.12 Linux / imagen STEGO recién construida",
+    "file_analyzer":  {
+                          "exit_code":  0,
+                          "summary":  [
+                                          "152 passed, 1 warning, 14 subtests passed in 41.03s"
+                                      ]
+                      },
+    "stego":  {
+                  "exit_code":  0,
+                  "summary":  [
+                                  "44 passed, 1 warning in 57.92s"
+                              ]
+              }
+}
