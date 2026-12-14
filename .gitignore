@@ -253,6 +253,7 @@ dist/
 *.7z
 *.tar
 *.gz
+!security/vulnminer/models/vulnminer_model.pkl.gz
 
 
 # =========================================================

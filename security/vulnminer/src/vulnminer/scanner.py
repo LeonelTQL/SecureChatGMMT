@@ -105,8 +105,13 @@ def detect_technologies(service_dir: Path) -> list[str]:
 def discover_microservices(root_dir: Path) -> list[MicroserviceInfo]:
     """Identifica automáticamente los microservicios a partir del directorio raíz."""
     services: list[MicroserviceInfo] = []
-    for child in sorted(root_dir.iterdir()):
-        if not child.is_dir() or child.name in IGNORED_DIRS or child.name.startswith("."):
+    children = list(root_dir.iterdir())
+    for group in ("apps", "services"):
+        directory = root_dir / group
+        if directory.is_dir() and not directory.is_symlink():
+            children.extend(directory.iterdir())
+    for child in sorted(children):
+        if not child.is_dir() or child.is_symlink() or child.name in IGNORED_DIRS or child.name.startswith("."):
             continue
         has_marker = any(
             (child / marker).exists()
@@ -137,7 +142,7 @@ def collect_target_files(root_dir: Path, services: list[MicroserviceInfo]) -> li
     collected: list[tuple[str, Path, str]] = []
 
     for path in sorted(root_dir.rglob("*")):
-        if not path.is_file():
+        if not path.is_file() or path.is_symlink():
             continue
         if any(part in IGNORED_DIRS or part.startswith(".") for part in path.relative_to(root_dir).parts):
             continue
@@ -254,16 +259,17 @@ def resolve_commit_id(root_dir: Path, explicit_commit: str | None = None) -> str
 
 def resolve_git_diff_files(root_dir: Path, diff_spec: str) -> list[Path]:
     """Obtiene las rutas de archivos añadidos o modificados usando `git diff --name-only`."""
+    if not diff_spec or diff_spec.startswith("-"):
+        raise ValueError("Referencia de git diff inválida")
     proc = subprocess.run(
-        ["git", "diff", "--name-only", "--diff-filter=ACMR", diff_spec],
+        ["git", "diff", "--name-only", "-z", "--diff-filter=ACMRT", diff_spec, "--"],
         cwd=str(root_dir),
         capture_output=True,
-        text=True,
         timeout=30,
         check=False,
     )
     if proc.returncode != 0:
-        err = (proc.stderr or proc.stdout or "Error desconocido en git diff").strip()
+        err = os.fsdecode(proc.stderr).strip()
         raise RuntimeError(f"No se pudo ejecutar git diff ({diff_spec}): {err}")
 
     # Resolver respecto a la raíz del repositorio git si difiere de root_dir
@@ -278,12 +284,12 @@ def resolve_git_diff_files(root_dir: Path, diff_spec: str) -> list[Path]:
     git_root = Path(top_proc.stdout.strip()).resolve() if top_proc.returncode == 0 and top_proc.stdout.strip() else root_dir.resolve()
 
     resolved_files: list[Path] = []
-    for line in proc.stdout.splitlines():
-        rel = line.strip()
+    for raw in proc.stdout.split(b"\0"):
+        rel = os.fsdecode(raw)
         if not rel:
             continue
-        candidate = (git_root / rel).resolve()
-        if candidate.is_file():
+        candidate = git_root / rel
+        if candidate.is_file() and not candidate.is_symlink() and candidate.resolve().is_relative_to(git_root):
             resolved_files.append(candidate)
     return resolved_files
 
@@ -329,10 +335,7 @@ def scan_project(
     # Preparar todos los bloques de código para inferencia por lotes
     chunk_records: list[dict[str, Any]] = []
     for svc_name, fpath, lang in files:
-        try:
-            content = fpath.read_text(encoding="utf-8", errors="ignore")
-        except OSError:
-            continue
+        content = fpath.read_text(encoding="utf-8")
         rel_path = str(fpath.relative_to(root_dir))
         if svc_name in svc_map and svc_map[svc_name].path != ".":
             try:

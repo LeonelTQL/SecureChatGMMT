@@ -153,6 +153,7 @@ def main() -> None:
     default=False,
     help="Modo CI/DevSecOps: retorna código 0 (sin hallazgos), 1 (vulnerabilidades detectadas) o 2 (error de ejecución).",
 )
+@click.option("--redact-source", is_flag=True, help="Omite fragmentos de código en los reportes.")
 def scan(
     target: Path,
     standards: str,
@@ -169,6 +170,7 @@ def scan(
     changed_files: tuple[str, ...],
     commit_id: str | None,
     fail_on_findings: bool,
+    redact_source: bool,
 ) -> None:
     """Analiza un proyecto de microservicios desde su directorio raíz utilizando el modelo ML entrenado."""
     resolved_model = model_path or _default_model_path()
@@ -217,6 +219,10 @@ def scan(
                 "gemini_filter_fp": gemini_filter_fp,
             })
         result = scan_project(**scan_kwargs)
+        if redact_source:
+            result.pop("root_path", None)
+            for finding in result["findings"]:
+                finding["technical_evidence"]["snippet"] = ""
 
         generated: list[str] = []
         if "json" in fmt_list:
@@ -226,11 +232,15 @@ def scan(
             p = write_html_report(result, output_dir / "analisis.html")
             generated.append(str(p))
 
-        click.echo(format_console_report(result, generated))
+        if redact_source:
+            click.echo(f"Resultado: {result['overall_result']}. Hallazgos: {len(result['findings'])}.")
+        else:
+            click.echo(format_console_report(result, generated))
     except SystemExit:
         raise
     except Exception as exc:
-        click.echo(f"Error de ejecución durante el análisis: {exc}", err=True)
+        detail = type(exc).__name__ if redact_source else str(exc)
+        click.echo(f"Error de ejecución durante el análisis: {detail}", err=True)
         sys.exit(2 if fail_on_findings else 1)
 
     if fail_on_findings and result.get("overall_result") == "FAILED":
