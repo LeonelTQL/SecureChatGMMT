@@ -69,6 +69,8 @@ Los rulesets `SecureChat DevSecOps - dev`, `- test` y `- main` tienen el estado 
 
 ### Conectar Slack
 
+Para revisar el código completo desde GitHub, abre **Actions → DevSecOps → Run workflow**, selecciona **main** e inicia la ejecución. El workflow analiza todos los archivos compatibles de ese commit, conserva el JSON en **Artifacts** y envía a Slack el resultado, los conteos por severidad y el enlace de la ejecución. Si el modelo detecta hallazgos, GitHub registra el análisis como fallido y Slack indica que terminó con hallazgos. Este escaneo manual no interviene en el check de ningún PR.
+
 1. En **Slack API → Your Apps**, elige **Create New App → From scratch**, asigna un nombre y selecciona el workspace. [Panel de aplicaciones de Slack](https://api.slack.com/apps)
 2. En la app, abre **Incoming Webhooks**, activa **Activate Incoming Webhooks** y selecciona **Add New Webhook to Workspace**. Elige el canal del equipo y pulsa **Allow**. Para elegir un canal privado, tu cuenta debe ser miembro de ese canal. Copia la URL generada. [Guía oficial de Slack](https://api.slack.com/messaging/webhooks)
 3. En **GitHub → Settings → Environments → slack-devsecops → Environment secrets**, crea el secreto `SLACK_WEBHOOK_URL` con la URL completa. El entorno está limitado a `main`. Guarda la URL únicamente en el campo del secreto. [Entorno slack-devsecops](https://github.com/LeonelTQL/SecureChatGMMT/settings/environments)

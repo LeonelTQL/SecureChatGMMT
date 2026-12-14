@@ -1,5 +1,6 @@
 name: DevSecOps
 on:
+  workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, edited, ready_for_review]
   push:
@@ -13,7 +14,7 @@ defaults:
     shell: bash
 
 concurrency:
-  group: devsecops-${{ github.event.pull_request.number || github.ref }}
+  group: devsecops-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -47,7 +48,9 @@ jobs:
   model:
     name: Análisis SEMMA
     needs: route
-    if: always() && (github.event_name == 'push' || needs.route.result == 'success')
+    if: >-
+      always() && (github.event_name == 'push' || needs.route.result == 'success'
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
