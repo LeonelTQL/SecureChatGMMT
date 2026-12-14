@@ -1,0 +1,16 @@
+numpy>=1.26
+scipy>=1.11
+pandas>=2.0
+matplotlib>=3.8
+seaborn>=0.13
+click>=8.1
+pyyaml>=6.0
+jinja2>=3.1
+
+[dev]
+nbformat>=5.10
+nbclient>=0.10
+ipykernel>=6.29
+reportlab>=4.2
+setuptools>=64
+wheel>=0.45
