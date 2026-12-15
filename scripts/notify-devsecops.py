@@ -17,13 +17,21 @@ SEVERITIES = {"Crítica", "Alta", "Media", "Baja"}
 
 
 def github(path, limit=LIMIT):
+    repo = os.environ["GITHUB_REPOSITORY"]
+    endpoints = (
+        r"/actions/(?:runs/[0-9]+/artifacts|artifacts/[0-9]+/zip)"
+        r"|/pulls/[0-9]+(?:/reviews/[0-9]+)?"
+        r"|/commits/[a-f0-9]{40}/pulls\?per_page=100"
+    )
+    if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo) or not re.fullmatch(
+        rf"/repos/{re.escape(repo)}(?:{endpoints})", path
+    ):
+        raise ValueError("Endpoint de GitHub fuera del alcance del notificador")
     request = urllib.request.Request(
         "https://api.github.com" + path,
-        headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
-                 "Accept": "application/vnd.github+json"},
+        headers={"Accept": "application/vnd.github+json"},
     )
     # La URL firmada del artefacto no necesita la cabecera Authorization.
-    request.remove_header("Authorization")
     request.add_unredirected_header("Authorization", "Bearer " + os.environ["GH_TOKEN"])
     with urllib.request.urlopen(request, timeout=20) as response:
         data = response.read(limit + 1)
@@ -43,7 +51,7 @@ def run_report(repo, run):
                      if a["name"] == name and not a["expired"]), None)
     if artifact is None:
         return None
-    data = github(f"/repos/{repo}/actions/artifacts/{artifact['id']}/zip")
+    data = github(f"/repos/{repo}/actions/artifacts/{int(artifact['id'])}/zip")
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         member = archive.getinfo("analisis.json")
         if member.file_size > LIMIT:
@@ -67,7 +75,7 @@ def pull_request(repo, run):
     return matches[0]
 
 
-def summary(repo, run, pr, findings):
+def summary(repo, run, pr, findings, *, blocked=True):
     categories = set()
     severities = set()
     services = set()
@@ -83,13 +91,13 @@ def summary(repo, run, pr, findings):
             if match:
                 categories.add(match[1])
     return "\n".join([
-        f"DevSecOps · PR #{pr['number']} bloqueado",
+        f"DevSecOps · PR #{pr['number']} " + ("bloqueado" if blocked else "con hallazgos para revisión"),
         f"Repositorio: {repo}",
         f"Autor: @{pr['user']['login']}",
         f"Commit: {run['head_sha']}",
         f"Ramas: {pr['head']['ref'][:120]} → {pr['base']['ref']}",
         f"Servicios: {', '.join(sorted(services))[:400] or 'Consultar reporte'}",
-        f"Hallazgos bloqueantes: {len(findings)}",
+        f"Hallazgos {'bloqueantes' if blocked else 'para revisión'}: {len(findings)}",
         f"OWASP: {', '.join(sorted(categories)) or 'Consultar reporte'}",
         f"Severidad: {', '.join(sorted(severities)) or 'Consultar reporte'}",
         "Mitigación: descarga el reporte del análisis y revisa la recomendación de cada hallazgo.",

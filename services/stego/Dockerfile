@@ -7,7 +7,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ARG CLAMAV_DB_REV=initial
 RUN echo "$CLAMAV_DB_REV" > /var/lib/clamav/build-revision && freshclam --stdout
 COPY services/stego/requirements.lock.txt .
-RUN pip install --no-cache-dir -r requirements.lock.txt && useradd -r -u 10001 stego && mkdir /app/storage && chown stego:stego /app/storage
+RUN pip install --no-cache-dir --only-binary=:all: --require-hashes -r requirements.lock.txt \
+    && useradd -r -u 10001 stego && mkdir /app/storage && chown stego:stego /app/storage
 COPY services/stego/app ./app
 COPY services/file-analyzer/app/__init__.py services/file-analyzer/app/analyzer.py \
     services/file-analyzer/app/image_validation.py services/file-analyzer/app/stego_adapter.py \
