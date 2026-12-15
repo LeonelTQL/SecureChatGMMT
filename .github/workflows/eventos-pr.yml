@@ -1,0 +1,24 @@
+name: Eventos de PR
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+    branches: [dev, test, main]
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+jobs:
+  record:
+    if: github.event_name == 'pull_request' || github.event.review.state == 'approved'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Registrar referencias del evento
+        run: |
+          jq '{pr: .pull_request.number, review: .review.id}' "$GITHUB_EVENT_PATH" > pr-event.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pr-event-${{ github.run_attempt }}
+          path: pr-event.json
+          retention-days: 1
