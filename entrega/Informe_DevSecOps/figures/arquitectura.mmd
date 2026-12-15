@@ -1,0 +1,14 @@
+flowchart LR
+    PR["Pull Request<br/>GitHub"] --> ROUTE["Validación<br/>de ramas"]
+    ROUTE --> SCAN["VulnMiner · SEMMA<br/>Clasificación OWASP"]
+    ROUTE --> TEST["Pruebas del backend<br/>Docker Compose"]
+    SCAN --> GATE["Check obligatorio<br/>Permite o bloquea merge"]
+    TEST --> GATE
+    SCAN --> REPORT["Reporte<br/>JSON y HTML"]
+    REPORT -->|"Aviso desde main"| SLACK["Slack<br/>#todo-securechat"]
+    classDef input fill:#e8f3ed,stroke:#006633,color:#153527,stroke-width:1.5px
+    classDef action fill:#eaf3fc,stroke:#0078d7,color:#153851,stroke-width:1.5px
+    classDef output fill:#fff4d9,stroke:#ad6e05,color:#4f360c,stroke-width:1.5px
+    class PR,GATE input
+    class ROUTE,SCAN,TEST action
+    class REPORT,SLACK output

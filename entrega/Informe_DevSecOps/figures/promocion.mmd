@@ -1,0 +1,6 @@
+flowchart LR
+  F["feature/*"] -->|PR| D["dev · DevSecOps / dev"]
+  D -->|PR| T["test · DevSecOps / test"]
+  T -->|PR| M["main · DevSecOps / main"]
+  classDef protected fill:#e1f0e8,stroke:#006633
+  class D,T,M protected

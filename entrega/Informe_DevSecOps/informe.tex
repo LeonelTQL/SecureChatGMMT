@@ -1,0 +1,201 @@
+\section{Resumen ejecutivo}
+
+SecureChatGMMT incorpora un pipeline DevSecOps en GitHub Actions para revisar cambios de microservicios antes de su integración. VulnMiner aplica un modelo de minería de datos desarrollado con SEMMA. La validación de ramas, el análisis de seguridad y las pruebas del backend determinan si se habilita el merge. El pipeline conserva evidencias en JSON y HTML y emite avisos por Slack.
+
+\begin{idea}
+\textbf{Resultado verificado.} GitHub bloqueó el PR \#13 tras detectar un hallazgo en un archivo de demostración y Slack confirmó el aviso. En una ejecución separada sobre \texttt{main}, la revisión completa procesó 132 archivos y 525 bloques y reportó 437 hallazgos potenciales. GitHub publicó los dos formatos del reporte y Slack confirmó el envío del resumen.
+\end{idea}
+
+El enunciado indica Telegram Bot API. El equipo implementó Slack mediante un \textit{Incoming Webhook}. La evidencia documenta el canal efectivamente utilizado y la aceptación de la sustitución queda sujeta al criterio del docente.
+
+\section{Artefactos de entrega}
+
+\begin{longtable}{P{.23\textwidth}P{.68\textwidth}}
+\toprule
+\textbf{Artefacto} & \textbf{Ubicación y alcance} \\
+\midrule\endhead
+Repositorio & \href{https://github.com/LeonelTQL/SecureChatGMMT}{SecureChatGMMT en GitHub}. La rama estable contiene el backend y los workflows. \\
+Modelo SEMMA & \href{https://github.com/LeonelTQL/SecureChatGMMT/tree/main/security/vulnminer}{Código y modelo entrenado}, catálogo, metadatos, dependencias y SHA-256. Incluidos en el anexo ZIP. \\
+Workflows & \href{https://github.com/LeonelTQL/SecureChatGMMT/tree/main/.github/workflows}{Archivos YAML de GitHub Actions}, incluidos en el anexo ZIP. \\
+Políticas & Rulesets de \href{https://github.com/LeonelTQL/SecureChatGMMT/rules/29508140}{dev}, \href{https://github.com/LeonelTQL/SecureChatGMMT/rules/29508143}{test} y \href{https://github.com/LeonelTQL/SecureChatGMMT/rules/29508144}{main}. Consulta de API en \nolinkurl{evidencias/github-rules-activos.json}. \\
+Arquitectura & Figuras \ref{fig:arquitectura} y \ref{fig:promocion}. Se adjuntan las fuentes Mermaid. \\
+Documentación & \href{https://github.com/LeonelTQL/SecureChatGMMT/blob/main/README.md}{README de instalación} y \href{https://github.com/LeonelTQL/SecureChatGMMT/blob/main/docs/DEVSECOPS.md}{guía DevSecOps}. \\
+Reportes & JSON de PR y del escaneo completo, y HTML de la revisión completa. \href{https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49440378260}{Artefactos del escaneo completo}. \\
+Notificaciones & Evidencia del aviso de bloqueo y del resumen completo en Slack. Véase la sección \ref{sec:slack}. \\
+Escenarios & Matriz E01–E12 con resultados comprobados y pendientes. Véase la sección \ref{sec:escenarios}. \\
+\bottomrule
+\end{longtable}
+
+\section{Arquitectura implementada}
+
+El backend evaluado levanta AUTH, STEGO, PostgreSQL y Caddy en Docker Compose. AUTH emite y valida JWT y aplica controles RBAC. STEGO consulta la autorización de AUTH y procesa los archivos mediante su cadena de análisis. El entorno de GitHub Actions construye las imágenes y verifica las interacciones mediante TLS.
+
+\begin{figure}[H]
+\centering\includegraphics[width=\linewidth]{figures/arquitectura-mermaid.png}
+\caption{Arquitectura del pipeline DevSecOps y flujo de evidencias.}
+\label{fig:arquitectura}
+\end{figure}
+
+El primer control de un PR valida la ruta de promoción. El análisis y las pruebas se ejecutan en jobs independientes. El job de pruebas ejecuta el candidato con permiso de lectura. El workflow de avisos usa código de la rama predeterminada y obtiene el webhook mediante un entorno restringido a \texttt{main}.
+
+\section{Promoción y protección de ramas}
+
+\begin{figure}[H]
+\centering\includegraphics[width=\linewidth]{figures/promocion-mermaid.png}
+\caption{Promociones válidas y check requerido por rama.}
+\label{fig:promocion}
+\end{figure}
+
+Los tres rulesets activos exigen PR, check específico por destino, revisión independiente y aprobación de un \textit{code owner} cuando corresponde. Descartan aprobaciones obsoletas al cambiar el código y exigen revisión posterior al último cambio. Protegen contra borrado y actualizaciones forzadas y mantienen la lista de bypass vacía. Las promociones a \texttt{test} y \texttt{main} deben proceder del mismo repositorio.
+
+\begin{tabularx}{\textwidth}{P{.14\textwidth}Y Y}
+\toprule
+\textbf{Destino} & \textbf{Control requerido} & \textbf{Controles progresivos} \\
+\midrule
+\texttt{dev} & \texttt{DevSecOps / dev} & Compilación, unitarias, integración, SEMMA y reporte. \\
+\texttt{test} & \texttt{DevSecOps / test} & Controles de \texttt{dev} y pruebas funcionales de API, autenticación y RBAC. \\
+\texttt{main} & \texttt{DevSecOps / main} & Controles de \texttt{test}, protección efectiva, permisos de contenedores y denegación si AUTH no está disponible. \\
+\bottomrule
+\end{tabularx}
+
+El \href{https://github.com/LeonelTQL/SecureChatGMMT/pull/12}{PR \#12} se integró una vez para instalar la base antes de activar la regla en \texttt{main}. El check de protección falló durante ese arranque. Las promociones posteriores se verifican por separado.
+
+\section{Modelo SEMMA y decisión de seguridad}
+
+VulnMiner 1.1.0 reutiliza una regresión logística regularizada L2 con $C=2.0$ y pesos de clase balanceados. Los metadatos registran F1 macro de validación de 0,9695 sobre la evaluación del modelo. Ese valor describe el conjunto de validación, mientras que los resultados del repositorio necesitan revisión individual.
+
+\begin{tabularx}{\textwidth}{P{.19\textwidth}Y}
+\toprule
+\textbf{Etapa} & \textbf{Aplicación} \\
+\midrule
+Sample & Selección de ejemplos etiquetados e identificación del dataset con SHA-256. \\
+Explore & Revisión de lenguajes, señales y categorías disponibles. \\
+Modify & Extracción de características léxicas y estructurales por bloque. \\
+Model & Inferencia del clasificador supervisado previamente entrenado. \\
+Assess & Métricas de validación y reporte con confianza, severidad y recomendación. \\
+\bottomrule
+\end{tabularx}
+
+En un PR se analizan los archivos compatibles del diff entre la rama base y el commit de integración. El CLI y el modelo salen del commit de la rama base y se comprueba la integridad del modelo. La ejecución manual en \texttt{main} omite el filtro por diff. El reporte indica 13 etiquetas entrenadas y enumera las categorías fuera de alcance. \href{https://top10.owasp.org/}{OWASP Top 10:2025} y \href{https://api-security.owasp.org/editions/2023/en/0x11-t10/}{OWASP API Security Top 10:2023}.
+
+\begin{tabularx}{\textwidth}{P{.12\textwidth}Y Y}
+\toprule
+\textbf{Salida} & \textbf{Resultado} & \textbf{Efecto en el PR} \\
+\midrule
+0 & Sin hallazgos reportados. & SEMMA pasa. Siguen aplicando los demás controles. \\
+1 & El modelo reporta un hallazgo potencial. & El check falla y la integración queda bloqueada. \\
+2 & Error de ejecución, integridad o preparación. & El check falla preventivamente. \\
+\bottomrule
+\end{tabularx}
+
+El JSON registra commit, servicio, ruta, ubicación, etiquetas, confianza, severidad, señales y mitigación. El HTML presenta esa información para revisión humana. CI vacía los fragmentos de código en ambos formatos. El HTML conserva el recuadro del fragmento, que puede mostrarse vacío. Un resultado \texttt{PASSED} con cero archivos significa que el diff no tenía archivos elegibles.
+
+\section{Instalación, YAML y operación}
+
+Para el backend se requiere Git y Docker con Compose. Los comandos siguientes corresponden a una instalación nueva. La guía del repositorio describe la configuración de certificados y el arranque de servicios. \href{https://github.com/LeonelTQL/SecureChatGMMT/blob/main/README.md}{README del repositorio}.
+
+\begin{verbatim}
+git clone https://github.com/LeonelTQL/SecureChatGMMT.git
+cd SecureChatGMMT
+docker compose -f compose.tools.yaml build tools
+docker compose -f compose.tools.yaml run --rm tools scripts/setup-local.py
+docker compose -f compose.yaml up -d --build --wait
+\end{verbatim}
+
+Para la inferencia local, instala las dependencias de \nolinkurl{security/vulnminer/requirements-ci.txt}, agrega \nolinkurl{security/vulnminer/src} a \texttt{PYTHONPATH} y usa \texttt{python -m vulnminer.cli scan .}. Las opciones \texttt{--ci}, \texttt{--redact-source} y \texttt{--format json,html} reproducen la política y los formatos de CI. El archivo \nolinkurl{scripts/configure-devsecops.ps1} documenta la configuración de reglas y entorno.
+
+\begin{tabularx}{\textwidth}{P{.32\textwidth}Y}
+\toprule
+\textbf{Archivo YAML} & \textbf{Responsabilidad} \\
+\midrule
+\nolinkurl{devsecops.yml} & Validación de rutas, inferencia incremental, ejecución manual, artefactos y check de integración. \\
+\nolinkurl{backend.yml} & Build, unitarias, integración y controles adicionales por destino. \\
+\nolinkurl{slack.yml} & Avisos de hallazgos de PR y del resultado de la revisión completa, con enlace al HTML. \\
+\nolinkurl{eventos-pr.yml} & Captura referencias de apertura y revisión de PR sin acceder al webhook. \\
+\nolinkurl{slack-revisiones-pr.yml} & Consulta revisores solicitados y verifica la aprobación del commit vigente antes de avisar. \\
+\bottomrule
+\end{tabularx}
+
+Para la revisión completa en la nube usa \textbf{Actions → DevSecOps → Run workflow → main}. El reporte debe indicar \texttt{changed\_files\_only: false}. Los artefactos tienen retención de 14 días. El enlace de Slack descarga el HTML desde GitHub. \href{https://github.com/actions/upload-artifact#outputs}{Documentación de artefactos de Actions}.
+
+\section{Notificaciones y reportes}
+\label{sec:slack}
+
+El webhook HTTPS se guarda como \nolinkurl{SLACK_WEBHOOK_URL} en el entorno \nolinkurl{slack-devsecops}, limitado a \texttt{main}. El canal destino es \texttt{\#todo-securechat}. El mensaje de bloqueo identifica el PR, commit, ramas, hallazgos, categorías, severidad y acceso al análisis. La revisión completa incluye conteos por severidad y enlace directo al HTML. \href{https://api.slack.com/messaging/webhooks}{Documentación de Slack}.
+
+\begin{longtable}{P{.23\textwidth}P{.68\textwidth}}
+\toprule
+\textbf{Registro} & \textbf{Evidencia verificable} \\
+\midrule\endhead
+Bloqueo por hallazgo & El \href{https://github.com/LeonelTQL/SecureChatGMMT/pull/13}{PR \#13} detectó un hallazgo de demostración etiquetado \texttt{A02:2025} y \texttt{API8:2023}. \href{https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49371397787}{Ejecución del análisis}. \\
+Aviso del bloqueo & Slack confirmó el envío tras repetir el análisis del PR bloqueado. \href{https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49375942917}{Registro de notificación}. \\
+Escaneo completo & \href{https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49440378260}{Ejecución manual sobre el commit \texttt{17d5f07}}. Procesó 132 archivos y 525 bloques. \href{https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49440426715}{Confirmación de Slack}. \\
+Resultado global & 437 hallazgos potenciales, con 5 críticos, 243 altos y 189 medios. \href{https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49440378260/artifacts/16832738736}{HTML} y \href{https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49440378260/artifacts/16832543897}{JSON}. \\
+Eventos de revisión & \href{https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49438960724}{Workflow de avisos de PR}. El registro confirma el envío por Slack. \\
+\bottomrule
+\end{longtable}
+
+\section{Capturas de GitHub Actions y de las promociones}
+
+Las capturas muestran páginas reales de GitHub y el reporte HTML descargado. El job del resumen completo registró literalmente \texttt{Slack confirmó el envío.} el 14 de diciembre a las 20:41:39, hora de Ecuador. El anexo \nolinkurl{evidencias/confirmaciones-slack.json} conserva esta línea y las de los otros dos avisos.
+
+\pantalla{github-e02-checks}{Intento del PR de demostración en GitHub Actions. \href{https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49371397787/attempts/2}{Abrir ejecución E02}.}{cap:e02}
+\pantalla{github-analisis-completo}{Escaneo completo de main con los artefactos HTML y JSON publicados. \href{https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49440378260}{Abrir ejecución}.}{cap:artifacts}
+\pantalla{github-slack}{Job de notificación ejecutado con éxito en GitHub Actions. \href{https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49440426715/job/152188153856}{Ver el registro del envío a Slack}.}{cap:slack}
+\pantalla{github-artefacto-html}{Vista en navegador del HTML original descargado del escaneo completo. \href{https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49440378260/artifacts/16832738736}{Descargar el artefacto}.}{cap:html}
+\pantalla{github-promocion-test}{PR \#16 fusionado en test desde dev. \href{https://github.com/LeonelTQL/SecureChatGMMT/pull/16}{Abrir PR y revisiones}.}{cap:test}
+\pantalla{github-promocion-main}{PR \#19 fusionado en main desde test, con los revisores visibles. \href{https://github.com/LeonelTQL/SecureChatGMMT/pull/19}{Abrir PR y revisiones}.}{cap:main}
+
+\clearpage
+\section{Matriz de escenarios E01–E12}
+\label{sec:escenarios}
+
+\begin{longtable}{P{.075\textwidth}P{.36\textwidth}P{.47\textwidth}}
+\toprule
+\textbf{ID} & \textbf{Escenario} & \textbf{Resultado y evidencia} \\
+\midrule\endhead
+E01 & Integración de \texttt{feature/*} hacia \texttt{dev}. &
+\textbf{GitHub.} El \href{https://github.com/LeonelTQL/SecureChatGMMT/pull/15}{PR \#15} pasó los checks y se fusionó. También se fusionaron los \href{https://github.com/LeonelTQL/SecureChatGMMT/pull/17}{PR \#17} y \href{https://github.com/LeonelTQL/SecureChatGMMT/pull/18}{\#18}. \\
+E02 & Bloqueo por hallazgos. &
+\textbf{GitHub.} El \href{https://github.com/LeonelTQL/SecureChatGMMT/pull/13}{PR \#13} quedó bloqueado y Slack confirmó el aviso. \\
+E03 & Bloqueo de \texttt{feature/*} hacia \texttt{test}. &
+\textbf{Local.} El control de ruta devolvió 1. Falta la ejecución de un PR rechazado en GitHub. \\
+E04 & Bloqueo de \texttt{feature/*} hacia \texttt{main}. &
+\textbf{Local.} El control de ruta devolvió 1. Falta la ejecución de un PR rechazado en GitHub. \\
+E05 & Bloqueo de \texttt{dev} hacia \texttt{main}. &
+\textbf{Local.} El control de ruta devolvió 1. Falta la ejecución de un PR rechazado en GitHub. \\
+E06 & Integración desde \texttt{dev} hacia \texttt{test}. &
+\textbf{GitHub.} El \href{https://github.com/LeonelTQL/SecureChatGMMT/pull/16}{PR \#16} se fusionó tras la revisión del commit vigente. \\
+E07 & Integración desde \texttt{test} hacia \texttt{main}. &
+\textbf{GitHub.} El \href{https://github.com/LeonelTQL/SecureChatGMMT/pull/19}{PR \#19} se fusionó con protecciones activas. \href{https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49431585766}{Checks del PR}. \\
+E08 & Bloqueo ante fallo del modelo. &
+\textbf{Local.} Un modelo corrupto produjo código 2 y se verificó el bloqueo en el control simulado. Falta inducir ese fallo en Actions. \\
+E09 & Bloqueo ante fallo de pruebas. &
+\textbf{Local.} Se verificó el rechazo del check al recibir un resultado fallido de las pruebas. \\
+E10 & Corrección y nueva ejecución. &
+\textbf{Local.} La corrección se registró en un nuevo commit del repositorio temporal y el CLI devolvió 0. El PR de demo se repitió en GitHub con el hallazgo presente. Falta la ejecución remota con el cambio corregido. \\
+E11 & Rechazo del push directo. &
+\textbf{Configuración verificada.} Las tres ramas requieren PR. Queda pendiente registrar un intento de push directo rechazado. \\
+E12 & Fallo del aviso sin levantar el bloqueo. &
+\textbf{Simulado.} El webhook devolvió HTTP 403 y se verificó que el check de integración permanecía fallido. \\
+\bottomrule
+\end{longtable}
+
+\section{Límites y conclusiones}
+
+Los 437 resultados son alertas del modelo que requieren revisión. Por ejemplo, el escáner asoció el método \texttt{RegExp.exec()} del validador Bearer con ejecución de comandos. La prioridad del análisis manual debe considerar las señales, el contexto de exposición y las pruebas existentes.
+
+El backend de \texttt{main} completó sus controles postintegración. SonarCloud, como control independiente, reportó fiabilidad E y seguridad D para código nuevo de \texttt{main}, frente al requisito A. Sus hallazgos quedan pendientes de revisión. \href{https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49438956518}{Backend en main} y \href{https://sonarcloud.io/dashboard?id=LeonelTQL_SecureChatGMMT&branch=main}{Quality Gate de SonarCloud}.
+
+La secuencia de promociones y el bloqueo con aviso a Slack se verificaron en GitHub. Para la defensa quedan por completar las evidencias calificadas como locales o simuladas y confirmar la aceptación de Slack para el requisito de Telegram.
+
+\section{Índice de anexos}
+
+\begin{itemize}
+\item \nolinkurl{implementacion/SecureChatGMMT-anexos.zip} reúne README, guía, workflows, CODEOWNERS, scripts de operación y VulnMiner con el modelo entrenado.
+\item \nolinkurl{evidencias/github-promociones.json}, \nolinkurl{evidencias/github-rules-activos.json} y \nolinkurl{evidencias/github-ejecuciones.json} contienen evidencia consultada por API.
+\item \nolinkurl{evidencias/vulnminer-completo.json} contiene el análisis de \texttt{main}. Se adjunta su versión HTML y los JSON de E01 y E02.
+\item \nolinkurl{evidencias/confirmaciones-slack.json} conserva las confirmaciones de envío con enlace a los jobs de GitHub.
+\item \nolinkurl{evidencias/local/} conserva controles de rutas, resultados del backend y ejecuciones locales de la demo.
+\item \nolinkurl{figures/arquitectura.mmd} y \nolinkurl{figures/promocion.mmd} son fuentes Mermaid editables.
+\end{itemize}

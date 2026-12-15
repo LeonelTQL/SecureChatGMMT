@@ -1,0 +1,210 @@
+{
+  "verificado_utc": "2026-12-15T01:58:32.737428+00:00",
+  "ramas": [
+    {
+      "name": "dev",
+      "commit": {
+        "sha": "75a72c31549cb963f396b901f2c9a3437fa641c9",
+        "url": "https://api.github.com/repos/LeonelTQL/SecureChatGMMT/commits/75a72c31549cb963f396b901f2c9a3437fa641c9"
+      },
+      "protected": true,
+      "protection": {
+        "enabled": false,
+        "required_status_checks": {
+          "enforcement_level": "off",
+          "contexts": [],
+          "checks": []
+        }
+      },
+      "protection_url": "https://api.github.com/repos/LeonelTQL/SecureChatGMMT/branches/dev/protection"
+    },
+    {
+      "name": "main",
+      "commit": {
+        "sha": "17d5f07a3b3923f419e42757000d9a2773cffffb",
+        "url": "https://api.github.com/repos/LeonelTQL/SecureChatGMMT/commits/17d5f07a3b3923f419e42757000d9a2773cffffb"
+      },
+      "protected": true,
+      "protection": {
+        "enabled": false,
+        "required_status_checks": {
+          "enforcement_level": "off",
+          "contexts": [],
+          "checks": []
+        }
+      },
+      "protection_url": "https://api.github.com/repos/LeonelTQL/SecureChatGMMT/branches/main/protection"
+    },
+    {
+      "name": "test",
+      "commit": {
+        "sha": "3a107cb7518d4de7872117ecf67034d9617ae319",
+        "url": "https://api.github.com/repos/LeonelTQL/SecureChatGMMT/commits/3a107cb7518d4de7872117ecf67034d9617ae319"
+      },
+      "protected": true,
+      "protection": {
+        "enabled": false,
+        "required_status_checks": {
+          "enforcement_level": "off",
+          "contexts": [],
+          "checks": []
+        }
+      },
+      "protection_url": "https://api.github.com/repos/LeonelTQL/SecureChatGMMT/branches/test/protection"
+    }
+  ],
+  "pull_requests": [
+    {
+      "numero": 19,
+      "origen": "test",
+      "destino": "main",
+      "estado": "closed",
+      "fusionado_en": "2026-12-15T01:31:16Z",
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/19"
+    },
+    {
+      "numero": 18,
+      "origen": "feature/reporte-html-slack",
+      "destino": "dev",
+      "estado": "closed",
+      "fusionado_en": "2026-12-15T00:15:44Z",
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/18"
+    },
+    {
+      "numero": 17,
+      "origen": "feature/slack-revisiones-pr",
+      "destino": "dev",
+      "estado": "closed",
+      "fusionado_en": "2026-12-14T23:59:03Z",
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/17"
+    },
+    {
+      "numero": 16,
+      "origen": "dev",
+      "destino": "test",
+      "estado": "closed",
+      "fusionado_en": "2026-12-15T00:40:56Z",
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/16"
+    },
+    {
+      "numero": 15,
+      "origen": "feature/revision-completa-slack",
+      "destino": "dev",
+      "estado": "closed",
+      "fusionado_en": "2026-12-14T23:39:36Z",
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/15"
+    },
+    {
+      "numero": 14,
+      "origen": "feature/devsecops-operacion",
+      "destino": "dev",
+      "estado": "open",
+      "fusionado_en": null,
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/14"
+    },
+    {
+      "numero": 13,
+      "origen": "feature/demo-slack",
+      "destino": "dev",
+      "estado": "open",
+      "fusionado_en": null,
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/13"
+    },
+    {
+      "numero": 12,
+      "origen": "test",
+      "destino": "main",
+      "estado": "closed",
+      "fusionado_en": "2026-12-14T19:12:30Z",
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/12"
+    },
+    {
+      "numero": 11,
+      "origen": "feature/rbac-alejandro",
+      "destino": "main",
+      "estado": "closed",
+      "fusionado_en": "2026-12-14T15:50:05Z",
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/11"
+    },
+    {
+      "numero": 10,
+      "origen": "feature/stego-diana",
+      "destino": "main",
+      "estado": "closed",
+      "fusionado_en": "2026-11-05T11:31:50Z",
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/10"
+    },
+    {
+      "numero": 9,
+      "origen": "leonel",
+      "destino": "main",
+      "estado": "closed",
+      "fusionado_en": "2026-11-05T05:22:50Z",
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/9"
+    },
+    {
+      "numero": 8,
+      "origen": "feature/rbac-alejandro",
+      "destino": "main",
+      "estado": "closed",
+      "fusionado_en": "2026-11-05T04:46:27Z",
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/8"
+    },
+    {
+      "numero": 7,
+      "origen": "feature/rbac-alejandro",
+      "destino": "main",
+      "estado": "closed",
+      "fusionado_en": null,
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/7"
+    },
+    {
+      "numero": 6,
+      "origen": "leonel",
+      "destino": "main",
+      "estado": "closed",
+      "fusionado_en": "2026-11-05T04:29:53Z",
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/6"
+    },
+    {
+      "numero": 5,
+      "origen": "feature/rbac-alejandro",
+      "destino": "main",
+      "estado": "closed",
+      "fusionado_en": "2026-11-05T02:11:41Z",
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/5"
+    },
+    {
+      "numero": 4,
+      "origen": "modulo_Transferencia",
+      "destino": "main",
+      "estado": "closed",
+      "fusionado_en": "2026-11-05T02:14:42Z",
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/4"
+    },
+    {
+      "numero": 3,
+      "origen": "paulMoreno",
+      "destino": "main",
+      "estado": "closed",
+      "fusionado_en": null,
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/3"
+    },
+    {
+      "numero": 2,
+      "origen": "leonel",
+      "destino": "main",
+      "estado": "closed",
+      "fusionado_en": "2026-11-03T23:06:03Z",
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/2"
+    },
+    {
+      "numero": 1,
+      "origen": "feature/rbac-alejandro",
+      "destino": "main",
+      "estado": "closed",
+      "fusionado_en": "2026-10-25T02:00:28Z",
+      "url": "https://github.com/LeonelTQL/SecureChatGMMT/pull/1"
+    }
+  ]
+}

@@ -1,0 +1,272 @@
+[
+  {
+    "id": 49371397787,
+    "name": "DevSecOps",
+    "event": "pull_request",
+    "head_branch": "feature/demo-slack",
+    "head_sha": "03853285130dcaa7545c9f503213e262bb4233e7",
+    "conclusion": "failure",
+    "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49371397787",
+    "jobs": [
+      {
+        "id": 151960812361,
+        "name": "Análisis SEMMA",
+        "status": "completed",
+        "conclusion": "failure",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49371397787/job/151960812361"
+      },
+      {
+        "id": 151960815824,
+        "name": "Validar flujo de ramas",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49371397787/job/151960815824"
+      },
+      {
+        "id": 151960817377,
+        "name": "Controles del backend / verify",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49371397787/job/151960817377"
+      },
+      {
+        "id": 151961059079,
+        "name": "DevSecOps / dev",
+        "status": "completed",
+        "conclusion": "failure",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49371397787/job/151961059079"
+      }
+    ]
+  },
+  {
+    "id": 49374186773,
+    "name": "DevSecOps",
+    "event": "pull_request",
+    "head_branch": "feature/devsecops-operacion",
+    "head_sha": "ae6106e884850b5e45df26e61c5e5bfc13fc6047",
+    "conclusion": "success",
+    "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49374186773",
+    "jobs": [
+      {
+        "id": 151954880569,
+        "name": "Validar flujo de ramas",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49374186773/job/151954880569"
+      },
+      {
+        "id": 151954943493,
+        "name": "Análisis SEMMA",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49374186773/job/151954943493"
+      },
+      {
+        "id": 151954943712,
+        "name": "Controles del backend / verify",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49374186773/job/151954943712"
+      },
+      {
+        "id": 151957578534,
+        "name": "DevSecOps / dev",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49374186773/job/151957578534"
+      }
+    ]
+  },
+  {
+    "id": 49424704351,
+    "name": "DevSecOps",
+    "event": "pull_request",
+    "head_branch": "dev",
+    "head_sha": "81b35068e0b8a11c2b5885779cac6c250f8a88d9",
+    "conclusion": "success",
+    "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49424704351",
+    "jobs": [
+      {
+        "id": 152133925367,
+        "name": "Validar flujo de ramas",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49424704351/job/152133925367"
+      },
+      {
+        "id": 152133970394,
+        "name": "Análisis SEMMA",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49424704351/job/152133970394"
+      },
+      {
+        "id": 152133970466,
+        "name": "Controles del backend / verify",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49424704351/job/152133970466"
+      },
+      {
+        "id": 152137140363,
+        "name": "DevSecOps / test",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49424704351/job/152137140363"
+      }
+    ]
+  },
+  {
+    "id": 49431585766,
+    "name": "DevSecOps",
+    "event": "pull_request",
+    "head_branch": "test",
+    "head_sha": "3a107cb7518d4de7872117ecf67034d9617ae319",
+    "conclusion": "success",
+    "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49431585766",
+    "jobs": [
+      {
+        "id": 152157825221,
+        "name": "Validar flujo de ramas",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49431585766/job/152157825221"
+      },
+      {
+        "id": 152157874246,
+        "name": "Análisis SEMMA",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49431585766/job/152157874246"
+      },
+      {
+        "id": 152157874393,
+        "name": "Controles del backend / verify",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49431585766/job/152157874393"
+      },
+      {
+        "id": 152166480358,
+        "name": "DevSecOps / main",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49431585766/job/152166480358"
+      }
+    ]
+  },
+  {
+    "id": 49438956518,
+    "name": "Backend V1",
+    "event": "push",
+    "head_branch": "main",
+    "head_sha": "17d5f07a3b3923f419e42757000d9a2773cffffb",
+    "conclusion": "success",
+    "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49438956518",
+    "jobs": [
+      {
+        "id": 152183124733,
+        "name": "verify",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49438956518/job/152183124733"
+      }
+    ]
+  },
+  {
+    "id": 49440378260,
+    "name": "DevSecOps",
+    "event": "workflow_dispatch",
+    "head_branch": "main",
+    "head_sha": "17d5f07a3b3923f419e42757000d9a2773cffffb",
+    "conclusion": "failure",
+    "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49440378260",
+    "jobs": [
+      {
+        "id": 152188000939,
+        "name": "Análisis SEMMA",
+        "status": "completed",
+        "conclusion": "failure",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49440378260/job/152188000939"
+      },
+      {
+        "id": 152188002467,
+        "name": "Validar flujo de ramas",
+        "status": "completed",
+        "conclusion": "skipped",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49440378260/job/152188002467"
+      },
+      {
+        "id": 152188003295,
+        "name": "Controles del backend",
+        "status": "completed",
+        "conclusion": "skipped",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49440378260/job/152188003295"
+      },
+      {
+        "id": 152188133312,
+        "name": "DevSecOps / ${{ github.base_ref }}",
+        "status": "completed",
+        "conclusion": "skipped",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49440378260/job/152188133312"
+      }
+    ]
+  },
+  {
+    "id": 49375942917,
+    "name": "Avisos DevSecOps",
+    "event": "workflow_run",
+    "head_branch": "main",
+    "head_sha": "39ba1437416199d1249e833df0e57e02f4ccf3f0",
+    "conclusion": "success",
+    "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49375942917",
+    "jobs": [
+      {
+        "id": 151961186679,
+        "name": "notify",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49375942917/job/151961186679"
+      }
+    ],
+    "confirmacion_slack": true
+  },
+  {
+    "id": 49440426715,
+    "name": "Avisos DevSecOps",
+    "event": "workflow_run",
+    "head_branch": "main",
+    "head_sha": "17d5f07a3b3923f419e42757000d9a2773cffffb",
+    "conclusion": "success",
+    "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49440426715",
+    "jobs": [
+      {
+        "id": 152188153856,
+        "name": "notify",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49440426715/job/152188153856"
+      }
+    ],
+    "confirmacion_slack": true
+  },
+  {
+    "id": 49438960724,
+    "name": "Avisos de revisiones de PR",
+    "event": "workflow_run",
+    "head_branch": "main",
+    "head_sha": "17d5f07a3b3923f419e42757000d9a2773cffffb",
+    "conclusion": "success",
+    "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49438960724",
+    "jobs": [
+      {
+        "id": 152183138367,
+        "name": "notify",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/LeonelTQL/SecureChatGMMT/actions/runs/49438960724/job/152183138367"
+      }
+    ],
+    "confirmacion_slack": true
+  }
+]

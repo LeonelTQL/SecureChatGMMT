@@ -1,0 +1,34 @@
+{
+  "alcance": "CLI y Git locales en un repositorio temporal. No se ejecutan contenedores de prueba.",
+  "modelo_sha256": "acc668981062c873102c00809a57b71324c633450babc7bc8c80c3049dea467a",
+  "resultados": [
+    {
+      "escenario": "E01-control-local",
+      "base": "ced3ad01e9e8e976db7655f1e8f32d0379a78628",
+      "commit": "ef1220d5a25092f801118bf5ea9913b2b8801137",
+      "codigo": 0,
+      "reporte": "E01-control-local/analisis.json"
+    },
+    {
+      "escenario": "E02-control-local",
+      "base": "ced3ad01e9e8e976db7655f1e8f32d0379a78628",
+      "commit": "86fcaa1f6de8d796ac40b88221e6c758544b8cc2",
+      "codigo": 1,
+      "reporte": "E02-control-local/analisis.json"
+    },
+    {
+      "escenario": "E08-control-local",
+      "base": "ced3ad01e9e8e976db7655f1e8f32d0379a78628",
+      "commit": "86fcaa1f6de8d796ac40b88221e6c758544b8cc2",
+      "codigo": 2,
+      "diagnostico": "Error de ejecución durante el análisis: BadGzipFile"
+    },
+    {
+      "escenario": "E10-control-local",
+      "base": "ced3ad01e9e8e976db7655f1e8f32d0379a78628",
+      "commit": "8c367067144903efe8b558b42a430af3c7d10b20",
+      "codigo": 0,
+      "reporte": "E10-control-local/analisis.json"
+    }
+  ]
+}
