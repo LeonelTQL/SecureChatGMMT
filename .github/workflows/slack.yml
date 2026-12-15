@@ -11,7 +11,11 @@ permissions:
 
 jobs:
   notify:
-    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'failure'
+    if: >-
+      (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'failure')
+      || (github.event.workflow_run.event == 'workflow_dispatch'
+      && github.event.workflow_run.head_branch == 'main'
+      && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: slack-devsecops
@@ -19,8 +23,60 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Consultar el reporte y avisar por Slack
+      - name: Enviar a Slack el resultado y enlace al HTML
         env:
           GH_TOKEN: ${{ github.token }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-        run: python3 scripts/notify-devsecops.py
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import runpy
+          from collections import Counter
+          from pathlib import Path
+
+          notify = runpy.run_path("scripts/notify-devsecops.py")
+          run = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))["workflow_run"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          report = notify["run_report"](repo, run)
+          if report is not None and report["commit_id"] != run["head_sha"]:
+              raise ValueError("El reporte pertenece a otro commit")
+
+          if run["event"] == "pull_request":
+              if not report or report["overall_result"] != "FAILED" or not report["findings"]:
+                  print("La ejecución no contiene hallazgos notificables.")
+                  raise SystemExit(0)
+              pr = notify["pull_request"](repo, run)
+              lines = [notify["summary"](repo, run, pr, report["findings"])]
+          else:
+              lines = [
+                  "DevSecOps · revisión completa de main",
+                  f"Repositorio: {repo}",
+                  f"Commit: {run['head_sha']}",
+              ]
+              if report is None:
+                  lines.append(f"Sin reporte disponible. Estado de GitHub: {run['conclusion']}.")
+              else:
+                  state = report["overall_result"]
+                  labels = {"PASSED": "Sin hallazgos", "FAILED": "Con hallazgos", "ERROR": "Error de análisis"}
+                  lines.append(f"Resultado: {labels[state]}")
+                  if state in {"PASSED", "FAILED"}:
+                      findings = report["findings"]
+                      counts = Counter(f["estimated_severity"] for f in findings)
+                      lines.append(f"Archivos analizados: {report['summary']['files_analyzed']}")
+                      lines.append(f"Hallazgos potenciales: {len(findings)}")
+                      lines.append(", ".join(f"{label}: {counts[label]}" for label in ("Crítica", "Alta", "Media", "Baja")))
+              lines.append(f"https://github.com/{repo}/actions/runs/{run['id']}")
+
+          if report is not None:
+              artifacts = notify["github_json"](f"/repos/{repo}/actions/runs/{run['id']}/artifacts")["artifacts"]
+              name = f"analisis-{run['run_attempt']}.html"
+              artifact = next((item for item in artifacts if item["name"] == name and not item["expired"]), None)
+              if artifact:
+                  lines.append(f"Descargar reporte HTML: https://github.com/{repo}/actions/runs/{run['id']}/artifacts/{int(artifact['id'])}")
+          try:
+              notify["send_message"]("\n".join(lines))
+          except (OSError, ValueError):
+              raise SystemExit("No se pudo enviar el resumen por Slack.")
+          print("Slack confirmó el envío.")
+          PY
