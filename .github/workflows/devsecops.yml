@@ -89,7 +89,10 @@ jobs:
             PYTHONPATH=trusted/security/vulnminer/src python -m vulnminer.cli scan candidate \
               --model "$model/vulnminer_model.pkl.gz" --standards owasp2025,api2023 \
               "${diff_args[@]}" --commit-id "$HEAD_SHA" \
-              --ci --redact-source --format json --output security-report || status=$?
+              --ci --redact-source --format json,html --output security-report || status=$?
+          fi
+          if [ -s security-report/analisis.html ]; then
+            mv security-report/analisis.html "security-report/analisis-$GITHUB_RUN_ATTEMPT.html"
           fi
           if [ ! -s security-report/analisis.json ]; then
             status=2
@@ -113,6 +116,13 @@ jobs:
           name: security-report-${{ github.run_attempt }}
           path: security-report/analisis.json
           if-no-files-found: error
+          retention-days: 14
+      - name: Publicar HTML como archivo descargable
+        if: always() && hashFiles(format('security-report/analisis-{0}.html', github.run_attempt)) != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: security-report/analisis-${{ github.run_attempt }}.html
+          archive: false
           retention-days: 14
 
   tests:
