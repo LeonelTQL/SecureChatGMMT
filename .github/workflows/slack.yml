@@ -28,6 +28,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_USER_IDS: ${{ vars.SLACK_USER_IDS }}
         run: |
           python3 - <<'PY'
           import json
@@ -37,22 +38,35 @@ jobs:
           from pathlib import Path
 
           notify = runpy.run_path("scripts/notify-devsecops.py")
+          slack = runpy.run_path(".github/scripts/slack_notifications.py")
           run = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))["workflow_run"]
           repo = os.environ["GITHUB_REPOSITORY"]
           report = notify["run_report"](repo, run)
           if report is not None and report["commit_id"] != run["head_sha"]:
               raise ValueError("El reporte pertenece a otro commit")
 
+          recipients = []
           if run["event"] == "pull_request":
               if not report or report["overall_result"] not in {"FAILED", "REVIEW_REQUIRED"} or not report["findings"]:
                   print("La ejecución no contiene hallazgos notificables.")
                   raise SystemExit(0)
-              pr = notify["pull_request"](repo, run)
+              try:
+                  pr = notify["pull_request"](repo, run)
+              except ValueError:
+                  print("No se encontró un PR vigente asociado a esta revisión.")
+                  raise SystemExit(0)
+              if pr["state"] != "open":
+                  print("El PR ya está cerrado.")
+                  raise SystemExit(0)
               blocked = report["overall_result"] == "FAILED"
               findings = report["findings"]
               if blocked:
                   findings = [f for f in findings if f.get("blocking", True)]
-              lines = [notify["summary"](repo, run, pr, findings, blocked=blocked)]
+                  lines = [notify["summary"](repo, run, pr, findings)]
+              else:
+                  lines = [f"DevSecOps · PR #{pr['number']} con {len(findings)} hallazgos para revisión",
+                           f"https://github.com/{repo}/pull/{pr['number']}"]
+              recipients = [pr["user"]["login"]]
           else:
               lines = [
                   "DevSecOps · revisión completa de main",
@@ -80,7 +94,7 @@ jobs:
               if artifact:
                   lines.append(f"Descargar reporte HTML: https://github.com/{repo}/actions/runs/{run['id']}/artifacts/{int(artifact['id'])}")
           try:
-              notify["send_message"]("\n".join(lines))
+              slack["send"]("\n".join(lines), recipients)
           except (OSError, ValueError):
               raise SystemExit("No se pudo enviar el resumen por Slack.")
           print("Slack confirmó el envío.")

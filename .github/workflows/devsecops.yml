@@ -59,6 +59,21 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha || github.sha }}
           path: trusted
           persist-credentials: false
+      - name: Seleccionar el motor autorizado por la rama base
+        id: engine
+        run: |
+          if ! grep -q -- '--policy-gate' trusted/security/vulnminer/src/vulnminer/cli.py &&
+            [ -f trusted/.github/vulnminer-engine-ref ]; then
+            read -r ref < trusted/.github/vulnminer-engine-ref
+            [[ "$ref" =~ ^[0-9a-f]{40}$ ]]
+            printf 'ref=%s\n' "$ref" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.engine.outputs.ref != ''
+        with:
+          ref: ${{ steps.engine.outputs.ref }}
+          path: trusted
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
@@ -71,12 +86,12 @@ jobs:
       - name: Instalar dependencias verificadas de VulnMiner
         run: |
           lock=trusted/security/vulnminer/requirements-ci.txt
-          if [ "$(sha256sum "$lock" | cut -d ' ' -f 1)" = 11dd97bce5ef55a9b41a4886288e04bb371f1f0ca5f900c0527041a6778a0909 ]; then
-            # Migración desde el lock histórico. El candidato no puede cambiar esta suma.
-            lock=candidate/security/vulnminer/requirements-ci.txt
-            printf '%s  %s\n' 840d74e47a86cb86bb803107a939649025c626c55f77b0760b5fc852db12b33c "$lock" | sha256sum --check
+          if grep -q -- '--hash=' "$lock"; then
+            python -m pip install --only-binary=:all: --require-hashes -r "$lock"
+          else
+            printf '%s  %s\n' 11dd97bce5ef55a9b41a4886288e04bb371f1f0ca5f900c0527041a6778a0909 "$lock" | sha256sum --check
+            python -m pip install --only-binary=:all: -r "$lock"
           fi
-          python -m pip install --only-binary=:all: --require-hashes -r "$lock"
       - name: Ejecutar VulnMiner
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -94,7 +109,6 @@ jobs:
           if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != 0000000000000000000000000000000000000000 ]; then
             diff_args=(--git-diff "$BASE_SHA..$GITHUB_SHA")
           fi
-          # La rama base puede tener un CLI anterior durante la primera promoción.
           if [ "$EVENT_NAME" = pull_request ] && grep -q -- '--policy-gate' trusted/security/vulnminer/src/vulnminer/cli.py; then
             diff_args+=(--policy-gate)
           fi

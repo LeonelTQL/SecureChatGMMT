@@ -71,6 +71,8 @@ Los rulesets `SecureChat DevSecOps - dev`, `- test` y `- main` tienen el estado 
 
 ### Conectar Slack
 
+En **GitHub → Settings → Environments → slack-devsecops → Environment variables**, registra `SLACK_USER_IDS` como un objeto JSON que asocie cada usuario de GitHub con su ID de miembro de Slack. Los avisos etiquetan a los revisores solicitados al abrir el PR y al autor al registrarse una aprobación o un resultado de seguridad. Para obtener el ID, en Slack abre el perfil del miembro y selecciona **⋯ → Copiar ID de miembro**. Las menciones se notifican a quienes ya pertenecen al canal.
+
 Los informes de VulnMiner se publican en JSON y HTML. El aviso de Slack incluye el enlace de descarga al archivo HTML del intento correspondiente. Inicia sesión en GitHub para descargarlo y ábrelo en el navegador. Si el análisis no pudo generar el HTML, el aviso conserva el enlace de la ejecución.
 
 El canal también recibe un aviso cuando se abre o reabre un PR hacia `dev`, `test` o `main`, o cuando sale de borrador. El aviso lista a los usuarios o equipos que GitHub tiene como revisores solicitados. Al registrarse una aprobación del commit vigente se envía otro aviso con el nombre del revisor y un enlace al PR, donde se consultan los checks y las demás condiciones del merge. Los dos avisos usan el secreto `SLACK_WEBHOOK_URL` del mismo entorno.
