@@ -1,5 +1,5 @@
 app:
   version: "1.0"
 cors:
-  origins: ["*"]
-  debug: true
+  origins: ["https://example.com"]
+  debug: false
