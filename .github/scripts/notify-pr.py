@@ -7,6 +7,8 @@ import runpy
 import zipfile
 from pathlib import Path
 
+from slack_notifications import send
+
 
 def event_references(notify, repo, run):
     listing = notify["github_json"](f"/repos/{repo}/actions/runs/{run['id']}/artifacts")
@@ -52,7 +54,7 @@ def message_for(notify, repo, run, references):
         status = "en borrador" if pr["draft"] else "listo para revisión"
         lines.insert(0, f"DevSecOps · PR #{number} {status}")
         lines.insert(1, f"Autor: @{pr['user']['login']} · {pr['title'][:180]}")
-        return "\n".join(lines)
+        return "\n".join(lines), [user["login"] for user in pr["requested_reviewers"]]
 
     if run["event"] != "pull_request_review" or type(review_id) is not int or review_id < 1:
         return None
@@ -63,7 +65,7 @@ def message_for(notify, repo, run, references):
     lines.insert(0, f"DevSecOps · aprobación registrada en PR #{number}")
     lines.insert(1, f"Aprobó @{review['user']['login']}")
     lines.insert(-1, "Consulta el PR para ver los checks y requisitos de merge.")
-    return "\n".join(lines)
+    return "\n".join(lines), [pr["user"]["login"]]
 
 
 def main():
@@ -75,7 +77,7 @@ def main():
     if message is None:
         print("Evento sin aviso aplicable o desactualizado.")
         return
-    notify["send_message"](message)
+    send(*message)
     print("Slack confirmó el envío.")
 
 
