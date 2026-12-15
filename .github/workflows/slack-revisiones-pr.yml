@@ -26,4 +26,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_USER_IDS: ${{ vars.SLACK_USER_IDS }}
         run: python3 .github/scripts/notify-pr.py
