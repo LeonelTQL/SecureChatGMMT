@@ -48,8 +48,9 @@ async def analyze(path: Path):
     environment = {key: os.environ[key] for key in (
         "PATH", "PYTHONPATH", "LANG", "LC_ALL", "TMPDIR", "CLAMAV_DATABASE_DIR", "YARA_RULES_FILE"
     ) if key in os.environ}
-    environment.update(OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", PYTHONDONTWRITEBYTECODE="1")
-    process = await asyncio.create_subprocess_exec(sys.executable, "-m", "app.detector_worker", str(path),
+    environment.update(OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", PYTHONDONTWRITEBYTECODE="1",
+                       DETECTOR_SAMPLE_DIRECTORY=str(path.parent.resolve(strict=True)))
+    process = await asyncio.create_subprocess_exec(sys.executable, "-m", "app.detector_worker", path.name,
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
         start_new_session=(sys.platform == "linux"), env=environment)
     async def read_bounded():

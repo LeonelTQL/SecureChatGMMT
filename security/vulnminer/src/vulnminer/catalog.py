@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from vulnminer.features import STATIC_FEATURE_NAMES, extract_static_features_single, has_command_execution
+
 OWASP_2025_CATALOG: dict[str, dict] = {
     "A01:2025": {
         "code": "A01:2025",
@@ -423,9 +425,10 @@ MANUAL_VERIFICATION_LABELS: set[str] = {
 }
 
 
-def infer_cwe_for_labels(labels: list[str], code_lower: str) -> str:
+def infer_cwe_for_labels(labels: list[str], code: str) -> str:
     """Determina el identificador CWE más consistente con las etiquetas predichas y evidencia."""
     label_set = set(labels)
+    code_lower = code.lower()
     if "API1:2023" in label_set:
         return "CWE-639"
     if "API3:2023" in label_set:
@@ -435,9 +438,10 @@ def infer_cwe_for_labels(labels: list[str], code_lower: str) -> str:
     if "API4:2023" in label_set:
         return "CWE-770"
     if "A05:2025" in label_set:
-        if any(k in code_lower for k in ["exec(", "subprocess", "os.system", "runtime.getruntime", "child_process", "shell=true"]):
+        if has_command_execution(code):
             return "CWE-78"
-        return "CWE-89"
+        sql = extract_static_features_single(code_lower)[STATIC_FEATURE_NAMES.index("has_dynamic_sql")]
+        return "CWE-89" if sql else "No determinado"
     if "A07:2025" in label_set or "API2:2023" in label_set:
         if "jwt" in code_lower or "token" in code_lower or "verify_signature" in code_lower:
             return "CWE-347"

@@ -8,8 +8,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ARG CLAMAV_DB_REV=initial
 RUN echo "$CLAMAV_DB_REV" > /var/lib/clamav/build-revision \
     && freshclam --stdout
-COPY requirements.txt requirements-stego.txt ./
-RUN pip install --no-cache-dir -r requirements.txt && useradd -r -u 10001 analyzer
+COPY requirements.lock.txt ./
+RUN pip install --no-cache-dir --only-binary=:all: --require-hashes -r requirements.lock.txt \
+    && useradd -r -u 10001 analyzer
 RUN mkdir -p /app/storage && chown analyzer:analyzer /app/storage && chmod 700 /app/storage
 COPY app ./app
 USER analyzer

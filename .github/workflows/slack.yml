@@ -12,7 +12,8 @@ permissions:
 jobs:
   notify:
     if: >-
-      (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'failure')
+      (github.event.workflow_run.event == 'pull_request'
+      && (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'success'))
       || (github.event.workflow_run.event == 'workflow_dispatch'
       && github.event.workflow_run.head_branch == 'main'
       && github.event.workflow_run.head_repository.full_name == github.repository)
@@ -43,11 +44,15 @@ jobs:
               raise ValueError("El reporte pertenece a otro commit")
 
           if run["event"] == "pull_request":
-              if not report or report["overall_result"] != "FAILED" or not report["findings"]:
+              if not report or report["overall_result"] not in {"FAILED", "REVIEW_REQUIRED"} or not report["findings"]:
                   print("La ejecución no contiene hallazgos notificables.")
                   raise SystemExit(0)
               pr = notify["pull_request"](repo, run)
-              lines = [notify["summary"](repo, run, pr, report["findings"])]
+              blocked = report["overall_result"] == "FAILED"
+              findings = report["findings"]
+              if blocked:
+                  findings = [f for f in findings if f.get("blocking", True)]
+              lines = [notify["summary"](repo, run, pr, findings, blocked=blocked)]
           else:
               lines = [
                   "DevSecOps · revisión completa de main",

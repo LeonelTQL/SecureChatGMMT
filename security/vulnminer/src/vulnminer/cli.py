@@ -154,6 +154,7 @@ def main() -> None:
     help="Modo CI/DevSecOps: retorna código 0 (sin hallazgos), 1 (vulnerabilidades detectadas) o 2 (error de ejecución).",
 )
 @click.option("--redact-source", is_flag=True, help="Omite fragmentos de código en los reportes.")
+@click.option("--policy-gate", is_flag=True, help="En CI solo bloquea políticas verificadas y errores de ejecución.")
 def scan(
     target: Path,
     standards: str,
@@ -171,6 +172,7 @@ def scan(
     commit_id: str | None,
     fail_on_findings: bool,
     redact_source: bool,
+    policy_gate: bool,
 ) -> None:
     """Analiza un proyecto de microservicios desde su directorio raíz utilizando el modelo ML entrenado."""
     resolved_model = model_path or _default_model_path()
@@ -219,6 +221,9 @@ def scan(
                 "gemini_filter_fp": gemini_filter_fp,
             })
         result = scan_project(**scan_kwargs)
+        if policy_gate and result["findings"]:
+            result["overall_result"] = "FAILED" if result["summary"]["blocking_findings"] else "REVIEW_REQUIRED"
+            result["summary"]["overall_result"] = result["overall_result"]
         if redact_source:
             result.pop("root_path", None)
             for finding in result["findings"]:

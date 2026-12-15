@@ -127,6 +127,7 @@ def write_html_report(result: dict[str, Any], out_path: Path) -> Path:
     for f in result["findings"]:
         signals_html = "".join(f"<li>{html.escape(sig)}</li>" for sig in f["technical_evidence"]["signals"])
         snippet_html = html.escape(f["technical_evidence"]["snippet"])
+        snippet_block = f"<pre><code>{snippet_html}</code></pre>" if snippet_html.strip() else ""
         owasp_tags = "".join(
             f'<span class="tag tag-owasp">{html.escape(c)}</span>' for c in f["owasp_top10_2025"]
         )
@@ -166,7 +167,7 @@ def write_html_report(result: dict[str, Any], out_path: Path) -> Path:
           <div class="two-col">
             <div>
               <p class="lbl">Evidencia técnica</p>
-              <pre><code>{snippet_html}</code></pre>
+              {snippet_block}
               <ul class="signals">{signals_html}</ul>
             </div>
             <div>

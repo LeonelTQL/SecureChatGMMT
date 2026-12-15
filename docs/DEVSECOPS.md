@@ -49,12 +49,14 @@ $env:PYTHONPATH = 'security/vulnminer/src'
 .\.venv\Scripts\python.exe scripts/demo-devsecops.py .local/demo-devsecops
 ```
 
-Para analizar un PR en local sustituye `HEAD` por `<base>..<candidato>`. El CLI devuelve tres códigos de salida.
+Para analizar un PR en local sustituye `HEAD` por `<base>..<candidato>` y añade `--policy-gate` a `--ci`. El gate de integración bloquea configuraciones verificadas por una política y errores de ejecución. Las demás predicciones siguen en el reporte como `REVIEW_REQUIRED` y se notifican para revisión. La revisión completa y el modo CLI histórico conservan el resultado de todos los hallazgos.
+
+Las políticas iniciales verifican servicios Docker Compose en modo privilegiado y configuraciones YAML que combinan CORS abierto con depuración activa. El resto del análisis se usa para orientar la revisión. El extractor de evidencias distingue las APIs de procesos de un método genérico `.exec()`; el modelo entrenado conserva su transformación histórica y por tanto aún puede generar la predicción original. El código de pruebas cubre ambos resultados, el modelo corrupto y el alcance de las solicitudes de la notificación.
 
 | Código | Resultado |
 | --- | --- |
-| 0 | Análisis completado sin hallazgos bloqueantes. |
-| 1 | Al menos un hallazgo incumple la política. |
+| 0 | Análisis completado sin hallazgos bloqueantes para la política seleccionada. |
+| 1 | Al menos un hallazgo incumple la política seleccionada. |
 | 2 | Fallo de ejecución, configuración o integridad del modelo. |
 
 ## Reglas y puesta en marcha en GitHub

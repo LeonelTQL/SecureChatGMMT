@@ -44,7 +44,18 @@ STATIC_FEATURE_NAMES = [
 ]
 
 
-def extract_static_features_single(code: str) -> list[float]:
+def has_command_execution(code: str) -> bool:
+    """Señal explícita de API de procesos. Un método genérico .exec() es ambiguo."""
+    return bool(
+        re.search(r"\b(?:subprocess\s*\.\s*(?:Popen|run|call|check_call|check_output)|"
+                  r"os\s*\.\s*(?:system|popen)|Runtime\s*\.\s*getRuntime\s*\(\s*\)\s*\.\s*exec|"
+                  r"child_process\s*\.\s*(?:exec|execSync|execFile|spawn))\s*\(", code)
+        or (re.search(r"""["'](?:node:)?child_process["']""", code)
+            and re.search(r"\b(?:exec|execSync|execFile|spawn)\s*\(", code))
+    )
+
+
+def extract_static_features_single(code: str, *, legacy_model: bool = False) -> list[float]:
     """Extrae 24 características numéricas estáticas y sintácticas de un fragmento de código o configuración."""
     c = code or ""
     cl = c.lower()
@@ -70,7 +81,7 @@ def extract_static_features_single(code: str) -> list[float]:
                 r"subprocess\.popen|shell\s*=\s*true|execsync|runtime\.getruntime\(\)\.exec|os\.system|\bexec\(",
                 cl,
             )
-        )
+        ) if legacy_model else has_command_execution(c)
     )
     has_rest_endpoint = float(
         bool(
@@ -323,7 +334,8 @@ class VulnerabilityFeaturePipeline:
         return mat
 
     def _extract_static_matrix(self, codes: Iterable[str]) -> np.ndarray:
-        return np.array([extract_static_features_single(c) for c in codes], dtype=np.float64)
+        # El artefacto 1.1.0 se entrenó con esta señal histórica.
+        return np.array([extract_static_features_single(c, legacy_model=True) for c in codes], dtype=np.float64)
 
     def fit(self, codes: Iterable[str], languages: Iterable[str]) -> "VulnerabilityFeaturePipeline":
         code_list = list(codes)

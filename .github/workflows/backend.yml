@@ -32,9 +32,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: npm ci && npm run generate && npm test
+      - run: npm ci --ignore-scripts && npm run generate && npm test
         working-directory: apps/auth-service
-      - run: pip install -r services/stego/requirements.lock.txt
+      - run: 'pip install --only-binary=:all: --require-hashes -r services/stego/requirements.lock.txt'
+      - name: Probar regresiones de VulnMiner
+        run: |
+          python -m venv "$RUNNER_TEMP/vulnminer-tests"
+          "$RUNNER_TEMP/vulnminer-tests/bin/python" -m pip install --only-binary=:all: --require-hashes -r security/vulnminer/requirements-ci.txt
+          PYTHONPATH=security/vulnminer/src "$RUNNER_TEMP/vulnminer-tests/bin/python" \
+            -m unittest discover -s security/vulnminer/tests
       - run: python scripts/setup-local.py
       - run: docker compose -f compose.yaml up -d --build --wait
       - name: Probar STEGO y file-analyzer con los motores reales

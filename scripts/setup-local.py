@@ -18,11 +18,12 @@ for folder in [secret_dir, secret_dir / "auth", secret_dir / "stego", secret_dir
     folder.mkdir(mode=0o700)
 
 
-def write(path, data):
-    path.write_bytes(data if isinstance(data, bytes) else data.encode())
-    # La carpeta padre 0700 protege al usuario local. Compose monta cada archivo
-    # individualmente: montar el directorio impediría el acceso a UIDs distintos en Linux.
-    os.chmod(path, 0o644)
+def write(path, data, *, mode=0o444):
+    # Solo el usuario local atraviesa las carpetas 0700. Docker monta los
+    # archivos de solo lectura individualmente para sus UIDs de servicio.
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
+    with os.fdopen(descriptor, "wb") as stream:
+        stream.write(data if isinstance(data, bytes) else data.encode())
 
 
 def key_bytes(key):
@@ -63,8 +64,11 @@ if not any(line.startswith("STEGO_SERVICE_TOKEN=") and len(line.split("=", 1)[1]
     text += "\nSTEGO_SERVICE_TOKEN=" + secrets.token_urlsafe(48) + "\n"
 if not existing_env and "CHANGE_ME" in text:
     text = text.replace("CHANGE_ME_USE_A_LONG_RANDOM_PASSWORD", secrets.token_hex(24))
-write(env_path, text)
-os.chmod(env_path, 0o600)
+if existing_env:
+    os.chmod(env_path, 0o600)
+    env_path.write_text(text, encoding="utf-8")
+else:
+    write(env_path, text, mode=0o600)
 from runpy import run_path
 run_path(str(root / 'scripts/configure-env.py'))['configure'](root)
 print("Configuración generada. Credenciales de bootstrap en secrets/auth/bootstrap.json; no se imprimen secretos.")

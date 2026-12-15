@@ -7,6 +7,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -43,14 +44,16 @@ def run_scan(argv: list[str], limits: ScanLimits) -> CommandResult:
     if not _slot.acquire(timeout=0.25):
         return CommandResult(error="scanner_busy")
     process = None
+    scratch = None
     try:
+        scratch = tempfile.TemporaryDirectory(prefix="securechat-scan-")
         command = [shutil.which("prlimit"), f"--as={limits.memory_bytes}",
                    f"--cpu={limits.cpu_seconds}", "--core=0", "--nofile=64",
                    "--fsize=33554432", "--", *argv]
         process = subprocess.Popen(command, stdin=subprocess.DEVNULL,
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                    start_new_session=True, env={"PATH": os.defpath,
-                                   "LC_ALL": "C", "LANG": "C", "TMPDIR": "/tmp"})
+                                   "LC_ALL": "C", "LANG": "C", "TMPDIR": scratch.name})
         deadline = time.monotonic() + limits.timeout_seconds
         output = bytearray()
         with selectors.DefaultSelector() as selector:
@@ -75,15 +78,21 @@ def run_scan(argv: list[str], limits: ScanLimits) -> CommandResult:
     except OSError:
         return CommandResult(error="engine_execution_failed")
     finally:
-        if process is not None:
-            # Elimina también descendientes que hayan heredado el grupo.
+        try:
+            if process is not None:
+                # Elimina también descendientes que hayan heredado el grupo.
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                process.wait()
+                process.stdout.close()
+        finally:
             try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            process.wait()
-            process.stdout.close()
-        _slot.release()
+                if scratch is not None:
+                    scratch.cleanup()
+            finally:
+                _slot.release()
 
 
 def check_file(path: Path, limits: ScanLimits) -> str | None:

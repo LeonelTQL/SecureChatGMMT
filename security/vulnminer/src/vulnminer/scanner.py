@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from vulnminer.catalog import (
     ALL_CATALOG,
     EVALUATED_LABELS,
@@ -234,6 +236,32 @@ def _severity_rank(sev: str) -> int:
     return {"Crítica": 4, "Alta": 3, "Media": 2, "Baja": 1}.get(sev, 0)
 
 
+def verified_configuration(code: str, path: Path) -> tuple[str, list[str]] | None:
+    """Políticas bloqueantes verificables sobre valores YAML, sin confiar en el puntaje del modelo."""
+    if path.suffix.lower() not in {".yaml", ".yml"}:
+        return None
+    try:
+        config = yaml.safe_load(code)
+    except yaml.YAMLError:
+        return None
+    if not isinstance(config, dict):
+        return None
+    if path.stem.lower() in {"compose", "docker-compose"}:
+        services = config.get("services")
+        if isinstance(services, dict) and any(
+            isinstance(service, dict) and str(service.get("privileged")).lower() in {"true", "t", "1"}
+            for service in services.values()
+        ):
+            return "Docker Compose declara un servicio con privileged: true.", ["A02:2025"]
+    cors = config.get("cors")
+    if isinstance(cors, dict):
+        origins = cors.get("origins")
+        wildcard = origins == "*" or (isinstance(origins, list) and "*" in origins)
+        if wildcard and (cors.get("debug") is True or config.get("debug") is True):
+            return "La configuración combina CORS abierto y depuración activa.", ["A02:2025", "API8:2023"]
+    return None
+
+
 def resolve_commit_id(root_dir: Path, explicit_commit: str | None = None) -> str:
     """Obtiene el SHA del commit actual (argumento explícito, GITHUB_SHA o git rev-parse HEAD)."""
     if explicit_commit and explicit_commit.strip():
@@ -365,7 +393,9 @@ def scan_project(
         finding_idx = 1
         for i, rec in enumerate(chunk_records):
             bin_conf = float(p_bin[i])
-            if y_bin_pred[i] == 0 or bin_conf < min_confidence:
+            policy = verified_configuration(rec["code"], Path(rec["full_rel_path"]))
+            detected = y_bin_pred[i] != 0 and bin_conf >= min_confidence
+            if not detected and policy is None:
                 continue
 
             # Etiquetas OWASP predichas por el modelo ML
@@ -374,8 +404,10 @@ def scan_project(
             for j, lbl in enumerate(label_names):
                 prob = float(p_multi[i, j])
                 label_probs[lbl] = round(prob, 4)
-                if Y_pred[i, j] == 1 and prob >= min_confidence:
+                if detected and Y_pred[i, j] == 1 and prob >= min_confidence:
                     pred_labels.append(lbl)
+            if policy:
+                pred_labels.extend(label for label in policy[1] if label not in pred_labels)
 
             # Filtrar según estándares solicitados
             owasp_2025 = [l for l in pred_labels if l in OWASP_2025_CATALOG] if "owasp2025" in standards else []
@@ -403,13 +435,16 @@ def scan_project(
                 sev_just = ALL_CATALOG[best_sev_lbl]["severity_justification"]
                 description = LABEL_DESCRIPTIONS.get(top_lbl, ALL_CATALOG[top_lbl]["name_es"])
                 remediation = ALL_CATALOG[best_sev_lbl]["remediation"]
-                cwe_id = infer_cwe_for_labels(filtered_labels, rec["code"].lower())
+                cwe_id = infer_cwe_for_labels(filtered_labels, rec["code"])
                 if any(l in MANUAL_VERIFICATION_LABELS for l in filtered_labels) or model_conf < 0.75:
                     status = "Requiere verificación manual"
                 else:
                     status = "Hallazgo potencial (requiere confirmación)"
 
             signals = extract_evidence_signals(rec["code"])
+            if policy:
+                signals.insert(0, policy[0])
+                status = "Política bloqueante verificada"
             snippet_lines = rec["code"].splitlines()
             snippet_preview = "\n".join(snippet_lines)
 
@@ -434,6 +469,8 @@ def scan_project(
                 "severity_justification": sev_just,
                 "remediation": remediation,
                 "verification_status": status,
+                "blocking": policy is not None,
+                "blocking_reason": policy[0] if policy else None,
                 "label_probabilities": {l: label_probs[l] for l in filtered_labels},
             })
             finding_idx += 1
@@ -465,6 +502,7 @@ def scan_project(
                 by_category[cat] = by_category.get(cat, 0) + 1
 
     overall_result = "FAILED" if findings else "PASSED"
+    blocking_count = sum(f["blocking"] for f in findings)
     resolved_commit = resolve_commit_id(root_dir, commit_id)
 
     result_payload: dict[str, Any] = {
@@ -495,6 +533,7 @@ def scan_project(
             "changed_files_only": changed_files is not None,
             "code_blocks_evaluated": len(chunk_records),
             "potential_findings": len(findings),
+            "blocking_findings": blocking_count,
             "overall_result": overall_result,
             "by_service": by_service,
             "by_category": by_category,
